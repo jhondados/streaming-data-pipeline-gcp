@@ -1,25 +1,42 @@
-# 🌊 Streaming Data Pipeline — GCP
+# Streaming Data Pipeline on GCP
 
-> 📚 **Study project · simulated data.** Built to explore the architecture and trade-offs; figures shown come from simulated scenarios, not from client results. Live demo: https://jhondados.github.io/portfolio/demos/streaming-data-pipeline-gcp/
+A small Apache Beam pipeline that reads events from Pub/Sub, checks the required fields and writes them to BigQuery. Invalid events go to a separate error table.
 
-[![Throughput](https://img.shields.io/badge/Throughput-1M%2B%20events%2Fsec-blue)](.)
-[![Latency](https://img.shields.io/badge/End--to--end-< 800ms-green)](.)
-[![Uptime](https://img.shields.io/badge/Uptime-99.99%25-orange)](.)
+> **Status:** study project. It does not come from client work, and it has no production results.
 
-> Production streaming pipeline processing **1M+ events/second** with end-to-end latency under 800ms. Exactly-once processing guarantees, auto-scaling and full observability via Cloud Monitoring.
+## What is in the repository
 
-## 🏆 Production Stats
-- **1M+ events/second** at peak (Black Friday tested: 2.3M/s)
-- **< 800ms** end-to-end latency (P99: 1.2s)
-- **99.99% uptime** (26 minutes downtime in 18 months)
-- **Zero data loss** — exactly-once semantics with Dataflow
+- `pipeline/beam_pipeline.py`: reading, validation and two outputs, configured for the Dataflow runner.
+- The required fields are `event_id`, `user_id`, `timestamp` and `event_type`.
 
-## 🏗️ Pipeline Architecture
+## How it works
+
+```text
+Pub/Sub ──▶ parse and validate ──▶ BigQuery table
+                    │
+                    └── invalid ──▶ BigQuery error table
 ```
-Event Sources ──▶ Pub/Sub ──▶ Dataflow (Beam) ──▶ BigQuery (batch)
-                              │  • Parsing          + Redis (real-time)
-                              │  • Enrichment        + Pub/Sub (downstream)
-                              │  • Aggregation
-                              ▼
-                         Dead Letter Queue ──▶ Error Handling + Replay
-```
+
+## Known limits
+
+- It was never run in production, and throughput, latency and uptime were not measured.
+- It does not remove duplicate events, enrich them or aggregate them by time window.
+- No table schema is defined, so both BigQuery tables must already exist.
+- Events with missing fields reach the error output as raw bytes. They must become a dictionary before BigQuery accepts them.
+- There are no automated tests.
+
+## Next steps
+
+- [ ] Convert every invalid event to one error format.
+- [ ] Define the schemas of both tables.
+- [ ] Test the validation locally with `TestPipeline`.
+- [ ] Remove duplicates by `event_id` and handle late events.
+- [ ] Measure throughput and latency, and publish the method with the numbers.
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+Jhon Martinez · [LinkedIn](https://www.linkedin.com/in/jhon-e-martinez/) · [Portfolio](https://jhondados.github.io/portfolio/)
